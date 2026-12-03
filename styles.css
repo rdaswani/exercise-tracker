@@ -1,0 +1,154 @@
+/* VOICE everyday, encouraging, quick to use with sweaty thumbs
+   IDEA a paper stamp card pinned to the wall: tap a circle, an ink stamp lands; a coach runs the card for you
+   PICTURE the card itself with video thumbnails; in a workout, the looping demo large with a giant countdown
+   COLOUR sunny yellow ground, white card, black ink, red stamp ink
+   TYPE Archivo Black for headings, numbers and stamps + Inter for text
+   LAYOUT one column; card view and settings view; workout player full screen */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#1c1a16);--card:light-dark(#ffffff,#2a2721);--ink:light-dark(#141414,#f4efe4);--soft:light-dark(#6b6457,#b3ab9c);--rule:light-dark(#e6e0d2,#3d3930);--red:light-dark(#d9262c,#ff5a4f);--slot:light-dark(#fbf8f1,#221f1a)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font:400 clamp(30px,8vw,40px)/1.05 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;margin:0}
+h1 a{color:inherit;text-decoration:none}
+#date{margin:4px 0 0;color:var(--soft);font-size:15px}
+.stats{display:flex;gap:8px}
+.stats div{background:var(--card);border-radius:12px;padding:6px 12px;text-align:center;min-width:64px}
+.stats b{display:block;font:400 24px/1.1 "Archivo Black",sans-serif}
+.stats span{font-size:13px;color:var(--soft);white-space:nowrap}
+.banner{background:var(--card);border-left:6px solid var(--red);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-weight:600;font-size:15px}
+code{font-size:.92em;overflow-wrap:anywhere}
+
+/* ---------- card ---------- */
+.card{position:relative;background:var(--card);border-radius:18px;padding:8px 16px 12px;box-shadow:0 2px 0 rgba(0,0,0,.12);overflow:hidden}
+.card-head{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);padding:8px 0 4px;border-bottom:2px solid var(--ink)}
+ol,ul{list-style:none;margin:0;padding:0}
+#rows li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px dashed var(--rule)}
+#rows li:last-child{border-bottom:0}
+.thumb{position:relative;width:96px;height:64px;border-radius:10px;border:0;background:var(--slot);padding:0;overflow:hidden;cursor:pointer;display:grid;place-items:center;color:var(--soft);font:400 26px "Archivo Black",sans-serif}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .play{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.thumb .play svg{width:12px;height:12px;fill:#fff}
+.name{font-weight:600;font-size:17px;line-height:1.25;display:block}
+.plan{display:block;font-size:14px;color:var(--soft)}
+#rows li.full .name{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.slot{width:48px;height:48px;border-radius:50%;border:2px dashed var(--soft);background:var(--slot);padding:0;cursor:pointer;display:grid;place-items:center;color:var(--soft);font:600 14px Inter,sans-serif}
+.slot.on{border-color:transparent;background:transparent}
+.slot svg{width:52px;height:52px;color:var(--red)}
+.slot.on svg{animation:thump .22s ease-out}
+@keyframes thump{from{transform:scale(1.7) rotate(var(--r));opacity:0}to{transform:scale(1) rotate(var(--r));opacity:1}}
+.done-stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);font:400 clamp(48px,16vw,84px)/1 "Archivo Black",sans-serif;color:var(--red);border:6px solid var(--red);border-radius:14px;padding:4px 18px;opacity:0;pointer-events:none}
+.card.complete .done-stamp{opacity:.85;animation:big .3s ease-out}
+@keyframes big{from{transform:translate(-50%,-50%) rotate(-14deg) scale(1.8);opacity:0}}
+.empty-card{text-align:center;padding:24px 0 12px}
+.empty-card p{font-weight:600;margin:0 0 12px}
+
+/* ---------- buttons and inputs ---------- */
+.actions{display:flex;gap:10px;margin:14px 0}
+.btn{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 16px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px;text-align:center}
+.btn.primary{background:var(--ink);color:var(--card)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.small{flex:none;min-height:44px;font-size:15px}
+.btn.wide{width:100%}
+.btn.add{width:100%;margin-top:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:active{transform:translateY(1px)}
+.btn.go{width:100%;min-height:60px;font-size:19px;margin-top:14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 6px}
+input[type=text],input[type=url],input[type=number],input[type=password],select{display:block;width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--slot);border:2px solid var(--rule);border-radius:10px;padding:10px;margin-top:4px}
+input.bad{border-color:var(--red)}
+.chk{display:flex;gap:10px;align-items:center}
+.chk input{width:22px;height:22px;margin:0;accent-color:var(--red)}
+.hint{font-size:15px;color:var(--soft);margin:0}
+
+/* ---------- panels and settings ---------- */
+.panel{background:var(--card);border-radius:18px;padding:16px;margin-top:14px}
+.panel h2{font:400 20px/1.2 "Archivo Black",sans-serif;margin:0 0 8px}
+.settings-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h2.big{font:400 28px/1.1 "Archivo Black",sans-serif;margin:0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid3 label{margin-bottom:0}
+details{margin-top:6px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.steps{list-style:decimal;padding-left:22px;margin:0 0 10px}
+.steps li{margin:6px 0}
+.log li{padding:8px 0;font-size:15px;border-bottom:1px dashed var(--rule)}
+.log li:last-child{border-bottom:0}
+.log li span{color:var(--soft);white-space:nowrap}
+.log .empty{color:var(--soft)}
+.ex{border:2px solid var(--rule);border-radius:14px;padding:12px;margin-top:12px}
+.exhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:end}
+.exnum{font:400 22px/44px "Archivo Black",sans-serif;width:30px;text-align:center}
+.exhead label{margin:0}
+.exbtns{display:flex;gap:4px}
+.icon{width:44px;height:44px;border-radius:10px;border:2px solid var(--rule);background:var(--slot);color:var(--ink);font:700 18px/1 Inter,sans-serif;cursor:pointer;padding:0}
+.icon:disabled{opacity:.35;cursor:default}
+.icon.del{color:var(--red)}
+.icon.arm{background:var(--red);color:#fff;border-color:var(--red);width:auto;padding:0 10px;font-size:14px}
+.exfields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.exfields label,.ytrow label{font-size:13px;color:var(--soft);margin:10px 0 0}
+.ytrow{display:grid;grid-template-columns:minmax(0,1fr) 90px 90px;gap:8px;align-items:end}
+.ytfoot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.ytfoot img{width:80px;height:45px;object-fit:cover;border-radius:6px;background:var(--slot)}
+.ytfoot .btn{flex:none;min-height:44px}
+.ytmsg{font-size:13px;color:var(--soft)}
+.ytmsg.bad{color:var(--red);font-weight:600}
+.savestate{font-weight:600;margin:12px 0 0;min-height:1.5em}
+.savestate.dirty{color:var(--red)}
+.note{font-size:13px;opacity:.8;margin:16px 2px 0}
+
+/* ---------- video ---------- */
+.video{position:relative;border-radius:14px;background:#000;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;color:#ddd;font-size:15px;text-align:center}
+.video iframe,.video>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video img{width:100%;height:100%;object-fit:cover}
+.video .novid{padding:16px}
+.video .fallback{position:absolute;inset:0}
+.video .fallback a{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--red);color:#fff;font-weight:700;padding:10px 16px;border-radius:999px;text-decoration:none;white-space:nowrap}
+
+/* ---------- demo popup ---------- */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px;z-index:10;overflow-y:auto}
+.mbox{background:var(--card);border-radius:18px;padding:16px;width:min(600px,100%)}
+.mbox h3{font:400 22px/1.2 "Archivo Black",sans-serif;margin:12px 0 2px}
+.mbox .actions{margin-bottom:0}
+
+/* ---------- workout player ---------- */
+.player{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:max(14px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
+.player[data-phase=rest],.player[data-phase=ready]{background:var(--card)}
+.pin{width:min(640px,100%);margin:0 auto;display:flex;flex-direction:column;gap:10px;min-height:100%}
+.pbar{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 15%,transparent);overflow:hidden}
+#pprog{height:100%;width:0;background:var(--ink);transition:width .3s}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pill{font-weight:700;font-size:15px;background:var(--ink);color:var(--card);border-radius:999px;padding:4px 12px}
+.player[data-phase=work] .pill{background:var(--red);color:#fff}
+.ptools{display:flex;gap:6px}
+#pname{font:400 clamp(26px,7vw,36px)/1.1 "Archivo Black",sans-serif;margin:4px 0 0;text-wrap:balance}
+#pset{margin:0;color:var(--soft);font-weight:600}
+.pvideo{max-height:40vh;width:100%}
+.pbig{font:400 clamp(76px,24vw,140px)/1 "Archivo Black",sans-serif;text-align:center;font-variant-numeric:tabular-nums;margin-top:4px}
+.pbig small{font-size:.32em}
+#psub{text-align:center;margin:0;color:var(--soft);font-weight:600;min-height:1.5em}
+.pctl{display:flex;gap:10px;margin-top:auto}
+#pdone{min-height:64px;font-size:20px;width:100%;flex:none}
+.pfin{text-align:center;padding:30px 0}
+.stampbig{display:inline-block;font:400 clamp(56px,18vw,96px)/1 "Archivo Black",sans-serif;color:var(--red);border:7px solid var(--red);border-radius:16px;padding:6px 22px;transform:rotate(-10deg);margin:20px 0}
+
+@media(max-width:520px){
+  #rows li{grid-template-columns:96px minmax(0,1fr)}
+  .thumb{grid-row:span 2}
+  .slots{grid-column:2;justify-content:flex-start}
+  .exfields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ytrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ytrow label:first-child{grid-column:1/-1}
+  .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid3 label:first-child{grid-column:1/-1}
+}
+@media(max-width:420px){
+  .exhead{grid-template-columns:auto minmax(0,1fr)}
+  .exbtns{grid-column:2}
+}
+@media(max-width:380px){.slot{width:42px;height:42px}.slot svg{width:46px;height:46px}.slots{gap:6px}#rows li{grid-template-columns:80px minmax(0,1fr)}.thumb{width:80px;height:54px}}
+@media(prefers-reduced-motion:reduce){.slot.on svg,.card.complete .done-stamp{animation:none}#pprog{transition:none}}

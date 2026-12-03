@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd84d">
+<title>Exercise Stamp Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1><a href="#" id="home">Exercise card</a></h1>
+      <p id="date"></p>
+    </div>
+    <div class="stats">
+      <div><b id="today">0</b><span>today</span></div>
+      <div><b id="streak">0</b><span>streak</span></div>
+    </div>
+  </header>
+
+  <p class="banner" id="banner" role="status" hidden></p>
+
+  <!-- ===================== CARD VIEW ===================== -->
+  <section id="viewCard">
+    <section class="card" id="card" aria-label="Exercise stamp card">
+      <div class="card-head"><span>Exercise</span><span>Sets</span></div>
+      <ol id="rows"></ol>
+      <div class="empty-card" id="emptyCard" hidden>
+        <p>No exercises yet.</p>
+        <a class="btn primary" href="#settings">Add your exercises</a>
+      </div>
+      <div class="done-stamp" aria-hidden="true">DONE</div>
+    </section>
+
+    <button class="btn red go" id="start" type="button">Start workout</button>
+    <div class="actions">
+      <button class="btn primary" id="reset" type="button">Reset card</button>
+      <a class="btn" href="#settings">Settings</a>
+    </div>
+
+    <section class="panel">
+      <h2>Finished sessions</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+  </section>
+
+  <!-- ===================== SETTINGS VIEW ===================== -->
+  <section id="viewSettings" hidden>
+    <div class="settings-head">
+      <h2 class="big">Settings</h2>
+      <a class="btn small" href="#">Back to card</a>
+    </div>
+
+    <section class="panel" id="ghPanel">
+      <h2>GitHub connection</h2>
+      <p class="hint" id="ghState"></p>
+      <div class="grid3">
+        <label>Owner<input type="text" id="ghOwner" autocomplete="off" spellcheck="false"></label>
+        <label>Repository<input type="text" id="ghRepo" autocomplete="off" spellcheck="false"></label>
+        <label>Branch<input type="text" id="ghBranch" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <label for="ghToken">Access token</label>
+      <input type="password" id="ghToken" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+      <div class="actions">
+        <button class="btn primary" id="ghConnect" type="button">Connect</button>
+        <button class="btn" id="ghForget" type="button">Forget token</button>
+      </div>
+      <details>
+        <summary>How to create the token</summary>
+        <ol class="steps">
+          <li>On GitHub open <b>Settings, Developer settings, Personal access tokens, Fine-grained tokens</b> and choose <b>Generate new token</b>.</li>
+          <li>Name it <b>Exercise tracker</b> and pick an expiry, for example 1 year.</li>
+          <li>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <b>exercise-tracker</b>.</li>
+          <li>Under <b>Permissions, Repository permissions</b> set <b>Contents</b> to <b>Read and write</b>. Leave everything else as it is.</li>
+          <li>Generate it, copy it, paste it above and tap <b>Connect</b>.</li>
+        </ol>
+        <p class="hint">The token stays on this device only and is never saved into the repository. It can only change files in this one repository. Do this once on each phone or laptop you want to edit from; viewing and workouts need no token.</p>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>Your exercises</h2>
+      <p class="hint">For the demo, paste the YouTube link and the start and end time of the move (for example 0:42 and 0:55). The app loops just that part, silently.</p>
+      <ol id="cfgList"></ol>
+      <button class="btn add" id="addEx" type="button">+ Add exercise</button>
+      <label for="restBetween">Rest between exercises (seconds)</label>
+      <input type="number" id="restBetween" min="0" max="600" inputmode="numeric">
+      <p class="savestate" id="saveState" role="status"></p>
+      <div class="actions">
+        <button class="btn red" id="saveGh" type="button">Save to GitHub</button>
+        <button class="btn" id="discard" type="button">Discard changes</button>
+      </div>
+      <button class="btn small wide" id="reloadGh" type="button">Reload from GitHub</button>
+    </section>
+
+    <section class="panel">
+      <h2>Workout</h2>
+      <label class="chk" for="soundOn"><input type="checkbox" id="soundOn">Beeps at the start and end of each set</label>
+    </section>
+  </section>
+
+  <p class="note">Your exercises live in <code>exercises.json</code> in your GitHub repository. Daily stamps and your streak are kept on this device.</p>
+</main>
+
+<!-- ===================== DEMO POPUP ===================== -->
+<div class="modal" id="demo" hidden>
+  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="demoName">
+    <div class="video" id="demoVideo"></div>
+    <h3 id="demoName"></h3>
+    <p class="hint" id="demoPlan"></p>
+    <div class="actions">
+      <a class="btn" id="demoYt" href="#" target="_blank" rel="noopener">Open on YouTube</a>
+      <button class="btn primary" id="demoClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== WORKOUT PLAYER ===================== -->
+<div class="player" id="player" hidden role="dialog" aria-modal="true" aria-labelledby="pname">
+  <div class="pin" id="pin">
+    <div class="pbar"><div id="pprog"></div></div>
+    <div class="ptop">
+      <span class="pill" id="pphase">Get ready</span>
+      <div class="ptools">
+        <button class="btn small" id="psound" type="button">Sound on</button>
+        <button class="btn small" id="pend" type="button">End</button>
+      </div>
+    </div>
+    <div id="pbody">
+      <h2 id="pname"></h2>
+      <p id="pset"></p>
+      <div class="video pvideo" id="pmedia"></div>
+      <div class="pbig" id="pbig"></div>
+      <p id="psub"></p>
+    </div>
+    <div class="pfin" id="pfin" hidden>
+      <div class="stampbig">DONE</div>
+      <p id="pfinText"></p>
+      <button class="btn primary" id="pclose" type="button">Back to card</button>
+    </div>
+    <div class="pctl" id="pctl">
+      <button class="btn" id="pback" type="button">Back</button>
+      <button class="btn primary" id="ppause" type="button">Pause</button>
+      <button class="btn" id="pskip" type="button">Skip</button>
+    </div>
+    <button class="btn red" id="pdone" type="button" hidden>Done, next</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
