@@ -11,6 +11,17 @@
       "youtube": "https://www.youtube.com/watch?v=UbHEH6t_OJQ",
       "start": "0:01",
       "end": "0:12"
+    },
+    {
+      "id": "xmx8n7kg7zm3du",
+      "name": "Nec Retraction",
+      "mode": "reps",
+      "amount": 10,
+      "sets": 1,
+      "rest": 10,
+      "youtube": "https://www.youtube.com/watch?v=VYcifC6BFgc",
+      "start": "0:01",
+      "end": "0:06"
     }
   ]
 }
