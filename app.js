@@ -665,7 +665,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !$
   renderCard();
   await loadConfig();
   if (DRAFT && !dirty()) { DRAFT = null; store.del(KEYS.draft); }
-  if (dirty()) banner('You have unsaved exercise changes on this device. Open Settings to save or discard them.');
+  if (dirty()) banner(ghReady()
+    ? 'You have unsaved exercise changes on this device. Open Settings to save or discard them.'
+    : 'You have exercise changes on this device that are not saved to GitHub yet. To keep them, add #settings to the end of this address, connect your token, then tap Save to GitHub.');
   route();
 })();
 })();
