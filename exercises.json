@@ -1,4 +1,16 @@
 {
   "restBetween": 30,
-  "exercises": []
+  "exercises": [
+    {
+      "id": "xmx8mvxil3a0jt",
+      "name": "Neck Rotation",
+      "mode": "reps",
+      "amount": 10,
+      "sets": 3,
+      "rest": 20,
+      "youtube": "https://www.youtube.com/watch?v=UbHEH6t_OJQ",
+      "start": "0:01",
+      "end": "0:12"
+    }
+  ]
 }
