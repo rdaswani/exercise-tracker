@@ -100,7 +100,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .icon:disabled{opacity:.35;cursor:default}
 .icon.del{color:var(--red)}
 .icon.arm{background:var(--red);color:#fff;border-color:var(--red);width:auto;padding:0 10px;font-size:14px}
-.exfields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.exfields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .exfields label,.ytrow label{font-size:13px;color:var(--soft);margin:10px 0 0}
 .ytrow{display:grid;grid-template-columns:minmax(0,1fr) 90px 90px;gap:8px;align-items:end}
 .ytfoot{display:flex;align-items:center;gap:10px;margin-top:10px}

@@ -51,6 +51,7 @@ function normEx(x) {
     id, name: String(x.name || '').trim().slice(0, 80),
     mode: x.mode === 'time' ? 'time' : 'reps',
     amount: clamp(x.amount, 1, 600, 10), sets: clamp(x.sets, 1, 10, 3), rest: clamp(x.rest, 0, 600, 20),
+    secsPerRep: clamp(x.secsPerRep, 0, 120, 0),
     youtube: /^https?:\/\//i.test(yt) ? yt : '',
     start: Number.isFinite(start) ? start : null, end: Number.isFinite(end) ? end : null
   };
@@ -70,6 +71,7 @@ function toFile(cfg) {
     restBetween: cfg.restBetween,
     exercises: cfg.exercises.map(e => {
       const o = { id: e.id, name: e.name, mode: e.mode, amount: e.amount, sets: e.sets, rest: e.rest, youtube: e.youtube };
+      if (e.mode === 'reps' && e.secsPerRep > 0) o.secsPerRep = e.secsPerRep;
       if (e.start != null) o.start = showTime(e.start);
       if (e.end != null) o.end = showTime(e.end);
       return o;
@@ -194,7 +196,8 @@ function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e
 /* ---------------------------------------------------------------- card view */
 const stampSvg = '<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="26" cy="26" r="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M16 27l7 7 13-15" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const playSvg = '<span class="play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z"/></svg></span>';
-const planText = e => e.sets + ' × ' + (e.mode === 'time' ? e.amount + 's' : e.amount + ' reps') + (e.rest ? ' · rest ' + e.rest + 's' : '');
+const paced = e => e.mode === 'reps' && e.secsPerRep > 0;
+const planText = e => e.sets + ' × ' + (e.mode === 'time' ? e.amount + 's' : e.amount + ' reps' + (paced(e) ? ' (' + e.secsPerRep + 's each)' : '')) + (e.rest ? ' · rest ' + e.rest + 's' : '');
 
 function renderCard() {
   $('date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -413,6 +416,7 @@ function exRow(e, i, n) {
     + num('amount', 1, 600, '<span data-unit>' + (e.mode === 'time' ? 'Seconds' : 'Reps') + '</span>')
     + num('sets', 1, 10, 'Sets')
     + num('rest', 0, 600, 'Rest (s)')
+    + '<label data-pace' + (e.mode === 'time' ? ' hidden' : '') + '>Secs per rep<input type="number" data-f="secsPerRep" min="1" max="120" inputmode="numeric" placeholder="tap Done" value="' + (e.secsPerRep > 0 ? esc(e.secsPerRep) : '') + '"></label>'
     + '</div>'
     + '<div class="ytrow">'
     + '<label>YouTube link<input type="url" data-f="youtube" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/..." value="' + esc(e.youtube) + '"></label>'
@@ -462,10 +466,11 @@ function onField(ev) {
   if (!e) return;
   const v = ev.target.value;
   if (f === 'name') e.name = v;
-  else if (f === 'mode') { e.mode = v === 'time' ? 'time' : 'reps'; li.querySelector('[data-unit]').textContent = e.mode === 'time' ? 'Seconds' : 'Reps'; }
+  else if (f === 'mode') { e.mode = v === 'time' ? 'time' : 'reps'; li.querySelector('[data-unit]').textContent = e.mode === 'time' ? 'Seconds' : 'Reps'; li.querySelector('[data-pace]').hidden = e.mode === 'time'; }
   else if (f === 'amount') e.amount = clamp(v, 1, 600, e.amount);
   else if (f === 'sets') e.sets = clamp(v, 1, 10, e.sets);
   else if (f === 'rest') e.rest = clamp(v, 0, 600, e.rest);
+  else if (f === 'secsPerRep') e.secsPerRep = String(v).trim() === '' ? 0 : clamp(v, 1, 120, e.secsPerRep);
   else if (f === 'youtube') { e.youtube = v.trim(); updateYtFoot(li, e); }
   else if (f === 'start' || f === 'end') {
     const t = parseTime(v);
@@ -602,7 +607,20 @@ function beep(freq, dur) {
 }
 function keepAwake() { try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => { wakeLock = l; }).catch(() => {}); } catch (e) {} }
 const cur = () => P.steps[P.idx];
-const workSecs = id => { const e = ex(id); return e && e.mode === 'time' ? e.amount : 0; };
+const workSecs = id => { const e = ex(id); return !e ? 0 : e.mode === 'time' ? e.amount : paced(e) ? e.amount * e.secsPerRep : 0; };
+
+/* the phone's built-in voice counts reps out loud; falls back to a beep */
+const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+function say(text) {
+  if (!PROG.sound) return;
+  if (!canSpeak) { beep(700, 0.12); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch (e) { beep(700, 0.12); }
+}
 
 function startWorkout() {
   P.steps = [];
@@ -610,6 +628,8 @@ function startWorkout() {
   if (!P.steps.length) return;
   stopNext();
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; }
+  /* phones only allow speech that starts from a tap, so unlock it here */
+  try { if (canSpeak) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
   keepAwake();
   P.idx = 0; P.shown = null;
   $('player').hidden = false;
@@ -630,12 +650,13 @@ function stopWorkout() {
   renderCard();
 }
 function setPhase(phase, secs) {
-  P.phase = phase; P.paused = false; P.lastBeep = null;
+  P.phase = phase; P.paused = false; P.lastBeep = null; P.lastRep = 0;
   P.startAt = Date.now();
   P.endAt = secs ? Date.now() + secs * 1000 : 0;
   $('player').dataset.phase = phase;
   $('ppause').textContent = 'Pause';
-  if (phase === 'work') beep(880, 0.35);
+  const pe = cur() && ex(cur().id);
+  if (phase === 'work' && !(pe && paced(pe))) beep(880, 0.35);
   draw();
 }
 function draw() {
@@ -645,9 +666,9 @@ function draw() {
   $('pprog').style.width = Math.round(done / P.steps.length * 100) + '%';
   $('pphase').textContent = { ready: 'Get ready', work: 'Go', rest: 'Rest' }[P.phase];
   $('pname').textContent = (P.phase === 'work' ? '' : 'Next: ') + e.name;
-  $('pset').textContent = 'Set ' + (st.j + 1) + ' of ' + e.sets + ' · ' + (e.mode === 'time' ? e.amount + ' seconds' : e.amount + ' reps');
+  $('pset').textContent = 'Set ' + (st.j + 1) + ' of ' + e.sets + ' · ' + (e.mode === 'time' ? e.amount + ' seconds' : e.amount + ' reps' + (paced(e) ? ', ' + e.secsPerRep + 's each' : ''));
   if (P.shown !== st.id) { P.shown = st.id; mountLoop($('pmedia'), withYt(e)); }
-  const repWork = P.phase === 'work' && e.mode === 'reps';
+  const repWork = P.phase === 'work' && e.mode === 'reps' && !paced(e);
   $('pdone').hidden = !repWork;
   $('pskip').hidden = repWork;
   tick();
@@ -656,6 +677,19 @@ function tick() {
   const st = cur(), e = st && ex(st.id);
   if (!e || $('player').hidden || !$('pfin').hidden) return;
   const now = P.paused ? P.pausedAt : Date.now();
+  if (P.phase === 'work' && paced(e)) {
+    const el = Math.max(0, now - P.startAt);
+    const per = e.secsPerRep * 1000;
+    const rep = Math.min(e.amount, Math.floor(el / per) + 1);
+    const repLeft = Math.max(1, Math.ceil((per - (el % per)) / 1000));
+    const left = Math.max(0, Math.ceil((P.endAt - now) / 1000));
+    $('pbig').innerHTML = 'Rep ' + esc(rep) + ' <small>of ' + esc(e.amount) + '</small>';
+    $('psub').textContent = (P.paused ? 'Paused \u00b7 ' : '') + repLeft + 's in this rep \u00b7 ' + fmtClock(left) + (left >= 60 ? '' : 's') + ' left';
+    if (P.paused) return;
+    if (rep !== P.lastRep && Date.now() < P.endAt) { P.lastRep = rep; say(String(rep)); }
+    if (Date.now() >= P.endAt) advance(true);
+    return;
+  }
   if (P.phase === 'work' && e.mode === 'reps') {
     $('pbig').innerHTML = esc(e.amount) + ' <small>reps</small>';
     $('psub').textContent = (P.paused ? 'Paused · ' : '') + 'Tap Done when you finish · ' + fmtClock(Math.floor((now - P.startAt) / 1000)) + 's';
