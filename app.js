@@ -216,7 +216,35 @@ function renderCard() {
   $('start').disabled = complete || !list.length;
   $('start').textContent = complete ? 'Card complete' : (count() ? 'Continue workout' : 'Start workout');
   renderStats();
+  renderNext();
 }
+
+/* ---------------------------------------------------------------- up next demo
+   One large looping demo on the card: the next exercise with an open set,
+   or the one whose thumbnail was tapped. The player is only rebuilt when
+   the exercise (or its video settings) changes, not on every stamp. */
+let pinnedId = null, previewKey = null;
+function nextUp() {
+  for (const e of CFG.exercises) for (let j = 0; j < e.sets; j++) if (!PROG.marks[e.id + '|' + j]) return e;
+  return null;
+}
+function stopNext() { unmount($('nextVideo')); previewKey = null; }
+function renderNext() {
+  if (location.hash === '#settings' || !$('player').hidden) return;
+  const up = nextUp();
+  const e = (pinnedId && ex(pinnedId)) || up;
+  if (!e) { $('nextPanel').hidden = true; stopNext(); return; }
+  const showing = !!pinnedId && e !== up;
+  $('nextPanel').hidden = false;
+  $('nextLabel').textContent = showing ? 'Showing' : 'Up next';
+  $('nextBack').hidden = !showing || !up;
+  $('nextName').textContent = e.name;
+  $('nextPlan').textContent = planText(e);
+  document.querySelectorAll('.thumb').forEach(t => t.classList.toggle('showing', t.dataset.id === e.id));
+  const key = e.id + '|' + e.youtube + '|' + e.start + '|' + e.end;
+  if (previewKey !== key) { previewKey = key; mountLoop($('nextVideo'), withYt(e)); }
+}
+$('nextBack').addEventListener('click', () => { pinnedId = null; renderNext(); });
 function renderStats() {
   const today = dayKey(new Date());
   const days = new Set(PROG.log.map(t => dayKey(new Date(t))));
@@ -235,16 +263,23 @@ function renderStats() {
 
 $('rows').addEventListener('click', e => {
   const t = e.target.closest('.thumb');
-  if (t) { const x = ex(t.dataset.id); if (x) openDemo(withYt(x)); return; }
+  if (t) {
+    const up = nextUp();
+    pinnedId = up && up.id === t.dataset.id ? null : t.dataset.id;
+    renderNext();
+    $('nextPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   const b = e.target.closest('.slot');
   if (!b) return;
   const k = b.dataset.k;
   if (PROG.marks[k]) delete PROG.marks[k]; else { stamp(k); buzz(15); }
+  pinnedId = null;
   check(); saveProg(); renderCard();
   const again = [...document.querySelectorAll('.slot')].find(x => x.dataset.k === k);
   if (again) again.focus();
 });
-$('reset').addEventListener('click', () => { PROG.marks = {}; PROG.logged = false; saveProg(); renderCard(); });
+$('reset').addEventListener('click', () => { PROG.marks = {}; PROG.logged = false; pinnedId = null; saveProg(); renderCard(); });
 
 /* ---------------------------------------------------------------- YouTube loops */
 let ytApi = null;
@@ -266,13 +301,14 @@ const players = new Map();
 function unmount(box) {
   const p = players.get(box);
   if (p) { try { p.destroy(); } catch (e) {} players.delete(box); }
+  box._token = null;
   box.innerHTML = '';
 }
 /* plays e.start..e.end on a silent loop inside box */
 async function mountLoop(box, e) {
   unmount(box);
   if (!e.yt) { box.innerHTML = '<p class="novid">No demo video yet. Add a YouTube link in Settings.</p>'; return; }
-  box.innerHTML = '<div class="fallback"><img src="' + esc(ytThumb(e.yt)) + '" alt=""><a href="' + esc(ytWatch(e)) + '" target="_blank" rel="noopener">Loading demo...</a></div>';
+  box.innerHTML = '<div class="fallback"><img src="' + esc(ytThumb(e.yt)) + '" alt="" onerror="this.style.visibility=\'hidden\'"><a href="' + esc(ytWatch(e)) + '" target="_blank" rel="noopener">Loading demo...</a></div>';
   const token = Symbol();
   box._token = token;
   try {
@@ -543,7 +579,7 @@ function route() {
   const settings = location.hash === '#settings';
   $('viewSettings').hidden = !settings;
   $('viewCard').hidden = settings;
-  if (settings) { if (!$('bannerActions').hidden) banner(''); renderGh(); renderCfg(); }
+  if (settings) { stopNext(); if (!$('bannerActions').hidden) banner(''); renderGh(); renderCfg(); }
   else { renderCard(); if (DRAFT) draftBanner(); }
   window.scrollTo(0, 0);
 }
@@ -572,6 +608,7 @@ function startWorkout() {
   P.steps = [];
   CFG.exercises.forEach(e => { for (let j = 0; j < e.sets; j++) if (!PROG.marks[e.id + '|' + j]) P.steps.push({ id: e.id, j }); });
   if (!P.steps.length) return;
+  stopNext();
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; }
   keepAwake();
   P.idx = 0; P.shown = null;
