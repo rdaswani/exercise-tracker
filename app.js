@@ -311,7 +311,7 @@ function renderGh() {
   $('ghBranch').value = GH.branch || 'main';
   $('ghToken').value = '';
   $('ghToken').placeholder = GH.token ? 'Token saved on this device' : 'github_pat_...';
-  $('ghState').textContent = GH.token ? 'Connected on this device to ' + GH.owner + '/' + GH.repo + '. Changes you save go straight to GitHub.' : 'Not connected on this device. Connect once to save exercises from here.';
+  $('ghState').textContent = GH.token ? 'Connected on this device to ' + GH.owner + '/' + GH.repo + '. Changes you save go straight to GitHub.' : 'For the owner of this app: connect with your GitHub token to edit the exercises from this device.';
   $('ghForget').hidden = !GH.token;
 }
 $('ghConnect').addEventListener('click', async () => {
@@ -330,7 +330,7 @@ $('ghConnect').addEventListener('click', async () => {
     SHA = g.sha;
     if (g.cfg) { CFG = g.cfg; store.set(KEYS.cache, CFG); }
     if (!dirty()) DRAFT = copy(CFG);
-    renderGh(); renderCfg(); renderCard();
+    applyRole(); renderGh(); renderCfg(); renderCard();
     $('ghState').textContent = 'Connected to ' + GH.owner + '/' + GH.repo + '. ' + (g.cfg ? 'Loaded ' + plural(g.cfg.exercises.length, 'exercise') + '.' : 'exercises.json will be created when you first save.');
     banner('');
   } catch (e) {
@@ -342,7 +342,7 @@ $('ghConnect').addEventListener('click', async () => {
 $('ghForget').addEventListener('click', () => {
   GH = Object.assign({}, GH, { token: '' });
   store.set(KEYS.gh, GH);
-  renderGh();
+  applyRole(); renderGh();
 });
 
 /* ---------------------------------------------------------------- settings: exercises editor */
@@ -504,7 +504,17 @@ $('reloadGh').addEventListener('click', async () => {
 });
 
 /* ---------------------------------------------------------------- views */
+/* Editing is only shown on a device that holds a token. Everyone else
+   (friends you share the link with) sees just the card and the workout. */
+function applyRole() {
+  const owner = !!GH.token;
+  $('toSettings').hidden = !owner;
+  $('emptyAdd').hidden = !owner;
+  $('ownerNote').hidden = !owner;
+  $('exPanel').hidden = !owner;
+}
 function route() {
+  applyRole();
   const settings = location.hash === '#settings';
   $('viewSettings').hidden = !settings;
   $('viewCard').hidden = settings;

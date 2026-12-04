@@ -31,7 +31,7 @@
       <ol id="rows"></ol>
       <div class="empty-card" id="emptyCard" hidden>
         <p>No exercises yet.</p>
-        <a class="btn primary" href="#settings">Add your exercises</a>
+        <a class="btn primary" id="emptyAdd" href="#settings">Add your exercises</a>
       </div>
       <div class="done-stamp" aria-hidden="true">DONE</div>
     </section>
@@ -39,7 +39,7 @@
     <button class="btn red go" id="start" type="button">Start workout</button>
     <div class="actions">
       <button class="btn primary" id="reset" type="button">Reset card</button>
-      <a class="btn" href="#settings">Settings</a>
+      <a class="btn" id="toSettings" href="#settings">Settings</a>
     </div>
 
     <section class="panel">
@@ -82,7 +82,7 @@
       </details>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="exPanel">
       <h2>Your exercises</h2>
       <p class="hint">For the demo, paste the YouTube link and the start and end time of the move (for example 0:42 and 0:55). The app loops just that part, silently.</p>
       <ol id="cfgList"></ol>
@@ -103,7 +103,7 @@
     </section>
   </section>
 
-  <p class="note">Your exercises live in <code>exercises.json</code> in your GitHub repository. Daily stamps and your streak are kept on this device.</p>
+  <p class="note" id="ownerNote">Your exercises live in <code>exercises.json</code> in your GitHub repository. Daily stamps and your streak are kept on this device.</p>
 </main>
 
 <!-- ===================== DEMO POPUP ===================== -->

@@ -37,6 +37,10 @@ The app saves to `exercises.json` through GitHub's API using a fine-grained pers
 
 Viewing the card and doing workouts needs no token.
 
+The Settings button and the GitHub section only appear on a device that has a token, so people you
+share the link with see just the card and the workout. To connect a new device, open the app's
+address with `#settings` on the end, for example `https://rdaswani.github.io/exercise-tracker/#settings`.
+
 ## exercises.json format
 
 ```json
