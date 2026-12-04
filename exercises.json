@@ -4,10 +4,10 @@
     {
       "id": "xmx8mvxil3a0jt",
       "name": "Neck Rotation",
-      "mode": "reps",
-      "amount": 10,
+      "mode": "time",
+      "amount": 30,
       "sets": 1,
-      "rest": 20,
+      "rest": 10,
       "youtube": "https://www.youtube.com/watch?v=UbHEH6t_OJQ",
       "start": "0:01",
       "end": "0:12"
@@ -15,8 +15,8 @@
     {
       "id": "xmx8n7kg7zm3du",
       "name": "Nec Retraction",
-      "mode": "reps",
-      "amount": 10,
+      "mode": "time",
+      "amount": 60,
       "sets": 1,
       "rest": 10,
       "youtube": "https://www.youtube.com/watch?v=VYcifC6BFgc",
