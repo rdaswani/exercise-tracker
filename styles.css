@@ -18,7 +18,11 @@ h1 a{color:inherit;text-decoration:none}
 .stats div{background:var(--card);border-radius:12px;padding:6px 12px;text-align:center;min-width:64px}
 .stats b{display:block;font:400 24px/1.1 "Archivo Black",sans-serif}
 .stats span{font-size:13px;color:var(--soft);white-space:nowrap}
-.banner{background:var(--card);border-left:6px solid var(--red);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-weight:600;font-size:15px}
+.banner{position:relative;background:var(--card);border-left:6px solid var(--red);border-radius:10px;padding:10px 52px 10px 14px;margin:0 0 14px;font-weight:600;font-size:15px}
+.banner p{margin:0}
+.bclose{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:var(--soft);font:700 24px/1 Inter,sans-serif;cursor:pointer;border-radius:10px}
+.bactions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn.arm{background:var(--red);border-color:var(--red);color:#fff}
 code{font-size:.92em;overflow-wrap:anywhere}
 
 /* ---------- card ---------- */

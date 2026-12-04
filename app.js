@@ -144,7 +144,17 @@ async function ghPut(cfg) {
 }
 
 /* ---------------------------------------------------------------- loading */
-function banner(t) { $('banner').textContent = t || ''; $('banner').hidden = !t; }
+function banner(t, draftActions) {
+  $('bannerText').textContent = t || '';
+  $('banner').hidden = !t;
+  $('bannerActions').hidden = !draftActions;
+}
+function draftBanner() {
+  if (!dirty()) { if (!$('bannerActions').hidden) banner(''); return; }
+  banner(ghReady()
+    ? 'You have unsaved exercise changes on this device. Save them to GitHub in Settings, or discard them.'
+    : 'You have exercise changes on this device that were never saved to GitHub. To keep them, tap Save them and connect your token. Otherwise discard them.', true);
+}
 
 async function loadConfig() {
   if (ghReady()) {
@@ -396,6 +406,7 @@ function renderSaveState() {
   if (dirty()) { s.textContent = 'You have unsaved changes.' + (ghReady() ? '' : ' Connect GitHub above to save them.'); s.className = 'savestate dirty'; }
   else { s.textContent = saveMsg || 'All changes saved.'; s.className = 'savestate'; }
   $('discard').disabled = !dirty();
+  if (!dirty() && !$('bannerActions').hidden) banner('');
 }
 function updateYtFoot(li, e) {
   const id = ytId(e.youtube);
@@ -503,6 +514,20 @@ $('reloadGh').addEventListener('click', async () => {
   renderCfg(); renderCard();
 });
 
+$('bannerClose').addEventListener('click', () => { $('banner').hidden = true; });
+$('bannerDiscard').addEventListener('click', () => {
+  const b = $('bannerDiscard');
+  if (!b.classList.contains('arm')) {
+    b.classList.add('arm'); b.textContent = 'Tap again to discard';
+    setTimeout(() => { if (b.classList.contains('arm')) { b.classList.remove('arm'); b.textContent = 'Discard changes'; } }, 4000);
+    return;
+  }
+  b.classList.remove('arm'); b.textContent = 'Discard changes';
+  DRAFT = copy(CFG); store.del(KEYS.draft); saveMsg = 'Changes discarded.';
+  banner('');
+  if (location.hash === '#settings') renderCfg();
+});
+
 /* ---------------------------------------------------------------- views */
 /* Editing is only shown on a device that holds a token. Everyone else
    (friends you share the link with) sees just the card and the workout. */
@@ -518,7 +543,8 @@ function route() {
   const settings = location.hash === '#settings';
   $('viewSettings').hidden = !settings;
   $('viewCard').hidden = settings;
-  if (settings) { renderGh(); renderCfg(); } else renderCard();
+  if (settings) { if (!$('bannerActions').hidden) banner(''); renderGh(); renderCfg(); }
+  else { renderCard(); if (DRAFT) draftBanner(); }
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
@@ -665,9 +691,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !$
   renderCard();
   await loadConfig();
   if (DRAFT && !dirty()) { DRAFT = null; store.del(KEYS.draft); }
-  if (dirty()) banner(ghReady()
-    ? 'You have unsaved exercise changes on this device. Open Settings to save or discard them.'
-    : 'You have exercise changes on this device that are not saved to GitHub yet. To keep them, add #settings to the end of this address, connect your token, then tap Save to GitHub.');
+  draftBanner();
   route();
 })();
 })();

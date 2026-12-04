@@ -7,7 +7,7 @@
 <title>Exercise Stamp Card</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <main class="wrap">
@@ -22,7 +22,14 @@
     </div>
   </header>
 
-  <p class="banner" id="banner" role="status" hidden></p>
+  <div class="banner" id="banner" role="status" hidden>
+    <p id="bannerText"></p>
+    <button class="bclose" id="bannerClose" type="button" aria-label="Hide this message">&times;</button>
+    <div class="bactions" id="bannerActions" hidden>
+      <a class="btn small" id="bannerSave" href="#settings">Save them</a>
+      <button class="btn small" id="bannerDiscard" type="button">Discard changes</button>
+    </div>
+  </div>
 
   <!-- ===================== CARD VIEW ===================== -->
   <section id="viewCard">
@@ -151,6 +158,6 @@
   </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
