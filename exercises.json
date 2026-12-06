@@ -21,6 +21,7 @@
       "sets": 1,
       "rest": 10,
       "youtube": "https://www.youtube.com/watch?v=VYcifC6BFgc",
+      "secsPerRep": 5,
       "start": "0:01",
       "end": "0:06"
     }
