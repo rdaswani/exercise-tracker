@@ -5,10 +5,11 @@
       "id": "xmx8mvxil3a0jt",
       "name": "Neck Rotation",
       "mode": "reps",
-      "amount": 3,
+      "amount": 10,
       "sets": 1,
       "rest": 10,
       "youtube": "https://www.youtube.com/watch?v=UbHEH6t_OJQ",
+      "secsPerRep": 5,
       "start": "0:01",
       "end": "0:12"
     },
