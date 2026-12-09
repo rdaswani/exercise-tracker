@@ -49,6 +49,7 @@ function normEx(x) {
   const start = parseTime(x.start), end = parseTime(x.end);
   return {
     id, name: String(x.name || '').trim().slice(0, 80),
+    area: typeof x.area === 'string' && /^[a-z]{1,20}$/.test(x.area) ? x.area : '',
     mode: x.mode === 'time' ? 'time' : 'reps',
     amount: clamp(x.amount, 1, 600, 10), sets: clamp(x.sets, 1, 10, 3), rest: clamp(x.rest, 0, 600, 20),
     secsPerRep: clamp(x.secsPerRep, 0, 120, 0),
@@ -72,6 +73,7 @@ function toFile(cfg) {
     exercises: cfg.exercises.map(e => {
       const o = { id: e.id, name: e.name, mode: e.mode, amount: e.amount, sets: e.sets, rest: e.rest, youtube: e.youtube };
       if (e.mode === 'reps' && e.secsPerRep > 0) o.secsPerRep = e.secsPerRep;
+      if (e.area) o.area = e.area;
       if (e.start != null) o.start = showTime(e.start);
       if (e.end != null) o.end = showTime(e.end);
       return o;
@@ -83,6 +85,52 @@ const copy = o => JSON.parse(JSON.stringify(o));
 const sameCfg = (a, b) => JSON.stringify(toFile(a)) === JSON.stringify(toFile(b));
 
 let CFG = { restBetween: 30, exercises: [] };
+
+/* ---------------------------------------------------------------- exercise library
+   exercise-library.json lists exercise names by body area, with other names
+   people use. It feeds the Body area list and the suggestions under Name. */
+let LIB = {
+  areas: [['neck', 'Neck'], ['shoulders', 'Shoulders'], ['upperback', 'Upper back'], ['chest', 'Chest'], ['arms', 'Arms and elbows'], ['wrists', 'Wrists and hands'], ['core', 'Core'], ['lowerback', 'Lower back'], ['hips', 'Hips'], ['knees', 'Knees'], ['ankles', 'Ankles and feet']].map(([id, label]) => ({ id, label })),
+  exercises: []
+};
+const areaLabel = id => (LIB.areas.find(a => a.id === id) || {}).label || id;
+async function loadLibrary() {
+  try {
+    const r = await fetch('exercise-library.json', { cache: 'no-cache' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const areas = (Array.isArray(j.areas) ? j.areas : []).filter(a => a && typeof a.id === 'string' && /^[a-z]{1,20}$/.test(a.id) && typeof a.label === 'string').map(a => ({ id: a.id, label: a.label.slice(0, 40) }));
+    if (areas.length) LIB.areas = areas;
+    LIB.exercises = (Array.isArray(j.exercises) ? j.exercises : []).filter(x => x && typeof x.name === 'string' && x.name.trim()).map(x => ({
+      name: x.name.trim().slice(0, 80), area: typeof x.area === 'string' ? x.area : '',
+      aka: (Array.isArray(x.aka) ? x.aka : []).filter(a => typeof a === 'string').map(a => a.slice(0, 80))
+    }));
+  } catch (e) {}
+}
+const fold = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/* ranks library entries for what was typed; the chosen body area comes first */
+function suggest(q, area, taken) {
+  const t = fold(q);
+  const out = [];
+  for (const x of LIB.exercises) {
+    if (taken.has(fold(x.name)) && fold(x.name) !== t) continue;
+    const n = fold(x.name);
+    let score = null, via = '';
+    if (!t) { if (area && x.area === area) score = 0; }
+    else if (n.startsWith(t)) score = 0;
+    else if (n.split(' ').some(w => w.startsWith(t))) score = 1;
+    else if (n.includes(t)) score = 2;
+    else {
+      const hit = x.aka.find(a => fold(a).startsWith(t) || fold(a).split(' ').some(w => w.startsWith(t)) || fold(a).includes(t));
+      if (hit) { score = 3; via = hit; }
+      else if (fold(areaLabel(x.area)).split(' ').some(w => w.startsWith(t))) score = 4;
+    }
+    if (score == null) continue;
+    out.push({ x, via, rank: (area && x.area !== area ? 10 : 0) + score });
+  }
+  out.sort((a, b) => a.rank - b.rank || a.x.name.localeCompare(b.x.name));
+  return out.slice(0, 12);
+}
 let SHA = null;
 
 /* ---------------------------------------------------------------- GitHub */
@@ -405,12 +453,17 @@ function exRow(e, i, n) {
   const num = (f, lo, hi, label) => '<label>' + label + '<input type="number" data-f="' + f + '" min="' + lo + '" max="' + hi + '" inputmode="numeric" value="' + esc(e[f]) + '"></label>';
   return '<li class="ex" data-id="' + esc(e.id) + '">'
     + '<div class="exhead"><span class="exnum">' + (i + 1) + '</span>'
-    + '<label>Name<input type="text" data-f="name" value="' + esc(e.name) + '" placeholder="e.g. Wall push-ups" maxlength="80"></label>'
+    + '<label>Body area<select data-f="area"><option value="">Choose a body area</option>'
+    + LIB.areas.map(a => '<option value="' + esc(a.id) + '"' + (a.id === e.area ? ' selected' : '') + '>' + esc(a.label) + '</option>').join('')
+    + (e.area && !LIB.areas.some(a => a.id === e.area) ? '<option value="' + esc(e.area) + '" selected>' + esc(e.area) + '</option>' : '')
+    + '</select></label>'
     + '<span class="exbtns">'
     + '<button type="button" class="icon" data-a="up" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>&uarr;</button>'
     + '<button type="button" class="icon" data-a="down" aria-label="Move down"' + (i === n - 1 ? ' disabled' : '') + '>&darr;</button>'
     + '<button type="button" class="icon del" data-a="del" aria-label="Remove exercise">&times;</button>'
     + '</span></div>'
+    + '<div class="namewrap"><label>Exercise name<input type="text" data-f="name" value="' + esc(e.name) + '" placeholder="Start typing, e.g. neck or shoulder" maxlength="80" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"></label>'
+    + '<div class="sugg" role="listbox" hidden></div></div>'
     + '<div class="exfields">'
     + '<label>Type<select data-f="mode"><option value="reps"' + (e.mode === 'reps' ? ' selected' : '') + '>Reps</option><option value="time"' + (e.mode === 'time' ? ' selected' : '') + '>Timed</option></select></label>'
     + num('amount', 1, 600, '<span data-unit>' + (e.mode === 'time' ? 'Seconds' : 'Reps') + '</span>')
@@ -465,7 +518,12 @@ function onField(ev) {
   const e = DRAFT.exercises.find(x => x.id === li.dataset.id);
   if (!e) return;
   const v = ev.target.value;
-  if (f === 'name') e.name = v;
+  if (f === 'name') { e.name = v; if (ev.type === 'input') showSugg(li); }
+  else if (f === 'area') {
+    e.area = v;
+    const nm = li.querySelector('[data-f=name]');
+    if (v && !e.name.trim()) { nm.focus(); showSugg(li); }
+  }
   else if (f === 'mode') { e.mode = v === 'time' ? 'time' : 'reps'; li.querySelector('[data-unit]').textContent = e.mode === 'time' ? 'Seconds' : 'Reps'; li.querySelector('[data-pace]').hidden = e.mode === 'time'; }
   else if (f === 'amount') e.amount = clamp(v, 1, 600, e.amount);
   else if (f === 'sets') e.sets = clamp(v, 1, 10, e.sets);
@@ -479,9 +537,68 @@ function onField(ev) {
   }
   persistDraft();
 }
+/* ---- suggestions under the Name box ---- */
+function hideSugg(li) {
+  const box = li && li.querySelector('.sugg');
+  if (!box || box.hidden) return;
+  box.hidden = true; box.innerHTML = '';
+  li.querySelector('[data-f=name]').setAttribute('aria-expanded', 'false');
+}
+function showSugg(li) {
+  const e = DRAFT.exercises.find(x => x.id === li.dataset.id);
+  const input = li.querySelector('[data-f=name]');
+  const box = li.querySelector('.sugg');
+  if (!e || !input || !box) return;
+  const taken = new Set(DRAFT.exercises.filter(x => x !== e).map(x => fold(x.name)));
+  const list = suggest(input.value, e.area, taken);
+  if (!list.length || (list.length === 1 && fold(list[0].x.name) === fold(input.value))) { hideSugg(li); return; }
+  box.innerHTML = list.map((s, k) => '<button type="button" class="opt' + (k === 0 ? ' active' : '') + '" role="option" tabindex="-1" data-k="' + k + '">'
+    + esc(s.x.name) + '<small>' + esc(areaLabel(s.x.area)) + (s.via ? ' \u00b7 also called ' + esc(s.via) : '') + '</small></button>').join('');
+  box._list = list;
+  box.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+}
+function pickSugg(li, k) {
+  const box = li.querySelector('.sugg');
+  const s = box._list && box._list[k];
+  const e = DRAFT.exercises.find(x => x.id === li.dataset.id);
+  if (!s || !e) return;
+  e.name = s.x.name;
+  li.querySelector('[data-f=name]').value = s.x.name;
+  if (!e.area && s.x.area) { e.area = s.x.area; li.querySelector('[data-f=area]').value = s.x.area; }
+  hideSugg(li);
+  persistDraft();
+  const next = li.querySelector('[data-f=amount]');
+  if (next) next.focus();
+}
+$('cfgList').addEventListener('focusin', ev => { if (ev.target.dataset.f === 'name') showSugg(ev.target.closest('.ex')); });
+$('cfgList').addEventListener('focusout', ev => {
+  if (ev.target.dataset.f !== 'name') return;
+  const li = ev.target.closest('.ex');
+  setTimeout(() => { if (!li.contains(document.activeElement) || document.activeElement.dataset.f !== 'name') hideSugg(li); }, 150);
+});
+$('cfgList').addEventListener('mousedown', ev => { if (ev.target.closest('.opt')) ev.preventDefault(); });
+$('cfgList').addEventListener('keydown', ev => {
+  if (ev.target.dataset.f !== 'name') return;
+  const li = ev.target.closest('.ex');
+  const box = li.querySelector('.sugg');
+  if (box.hidden) { if (ev.key === 'ArrowDown') showSugg(li); return; }
+  const opts = [...box.querySelectorAll('.opt')];
+  let i = opts.findIndex(o => o.classList.contains('active'));
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    i = (i + (ev.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
+    opts.forEach((o, k) => o.classList.toggle('active', k === i));
+    opts[i].scrollIntoView({ block: 'nearest' });
+  } else if (ev.key === 'Enter') { ev.preventDefault(); pickSugg(li, Math.max(0, i)); }
+  else if (ev.key === 'Escape') { hideSugg(li); }
+});
+
 $('cfgList').addEventListener('input', onField);
 $('cfgList').addEventListener('change', onField);
 $('cfgList').addEventListener('click', ev => {
+  const o = ev.target.closest('.opt');
+  if (o) { pickSugg(o.closest('.ex'), +o.dataset.k); return; }
   const b = ev.target.closest('button[data-a]');
   if (!b) return;
   const li = b.closest('.ex');
@@ -503,9 +620,9 @@ $('cfgList').addEventListener('click', ev => {
 });
 $('addEx').addEventListener('click', () => {
   if (DRAFT.exercises.length >= 20) { $('saveState').textContent = 'The card holds up to 20 exercises.'; return; }
-  const e = { id: newId(), name: '', mode: 'reps', amount: 10, sets: 3, rest: 20, youtube: '', start: null, end: null };
+  const e = { id: newId(), name: '', area: '', mode: 'reps', amount: 10, sets: 3, rest: 20, secsPerRep: 0, youtube: '', start: null, end: null };
   DRAFT.exercises.push(e);
-  persistDraft(); renderCfg(e.id);
+  persistDraft(); renderCfg(e.id, 'area');
 });
 $('restBetween').addEventListener('input', () => { DRAFT.restBetween = clamp($('restBetween').value, 0, 600, DRAFT.restBetween); persistDraft(); });
 $('soundOn').addEventListener('change', () => { PROG.sound = $('soundOn').checked; saveProg(); });
@@ -760,7 +877,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !$
 /* ---------------------------------------------------------------- start */
 (async () => {
   renderCard();
-  await loadConfig();
+  await Promise.all([loadConfig(), loadLibrary()]);
   if (DRAFT && !dirty()) { DRAFT = null; store.del(KEYS.draft); }
   draftBanner();
   route();

@@ -93,6 +93,13 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .log .empty{color:var(--soft)}
 .ex{border:2px solid var(--rule);border-radius:14px;padding:12px;margin-top:12px}
 .exhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:end}
+.namewrap{position:relative}
+.namewrap label{margin-top:10px}
+.sugg{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:var(--card);border:2px solid var(--ink);border-radius:12px;max-height:340px;overflow-y:auto;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.opt{display:block;width:100%;min-height:48px;text-align:left;padding:8px 12px;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer}
+.opt:last-child{border-bottom:0}
+.opt small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.opt.active,.opt:hover{background:var(--slot)}
 .exnum{font:400 22px/44px "Archivo Black",sans-serif;width:30px;text-align:center}
 .exhead label{margin:0}
 .exbtns{display:flex;gap:4px}

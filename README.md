@@ -12,6 +12,7 @@ demo of each move, countdowns, rest timers and beeps.
 | `styles.css` | The look |
 | `app.js` | Everything the app does |
 | `exercises.json` | **Your exercises.** The app edits this file for you from its Settings screen |
+| `exercise-library.json` | Exercise names the app suggests while you type, grouped by body area, with other names people use. Add your own entries in the same format |
 
 Where things are kept:
 
@@ -65,6 +66,8 @@ address with `#settings` on the end, for example `https://rdaswani.github.io/exe
 - `mode` is `reps` (the workout waits for you to tap **Done**) or `time` (`amount` is seconds and it counts down).
 - `rest` is the pause between sets of the same exercise; `restBetween` is the pause between exercises.
 - `start` and `end` pick the part of the video that loops as the demo. Leave them out to play from the beginning.
+- `area` is the body area chosen in Settings (one of the ids in `exercise-library.json`), used later to find exercises by body area.
+- `secsPerRep` (optional, reps only) runs the set on a timer and says each rep number out loud.
 - `id` keeps each exercise's stamps attached to it when you rename or reorder. Keep it unchanged.
 
 ## Sharing with a friend
