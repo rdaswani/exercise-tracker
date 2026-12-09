@@ -230,13 +230,27 @@ async function loadConfig() {
 let PROG = Object.assign({ marks: {}, logged: false, log: [], sound: true }, store.get(KEYS.prog, {}));
 const saveProg = () => store.set(KEYS.prog, PROG);
 const ex = id => CFG.exercises.find(e => e.id === id);
-const total = () => CFG.exercises.reduce((a, e) => a + e.sets, 0);
-const count = () => CFG.exercises.reduce((a, e) => { for (let j = 0; j < e.sets; j++) if (PROG.marks[e.id + '|' + j]) a++; return a; }, 0);
+/* Focus: which body area the home page shows ('all' or an area id).
+   The card, Up next, Start workout and DONE all follow it. */
+let FOCUS = store.get('et.focus', 'all');
+const usedAreas = () => LIB.areas.map(a => a.id).filter(id => CFG.exercises.some(e => e.area === id));
+const focusNow = () => FOCUS !== 'all' && CFG.exercises.some(e => e.area === FOCUS) ? FOCUS : 'all';
+const visible = () => { const f = focusNow(); return f === 'all' ? CFG.exercises : CFG.exercises.filter(e => e.area === f); };
+
+/* sessions are kept as {t: time, f: focus}; older entries are plain times */
+const logT = x => typeof x === 'number' ? x : x && x.t;
+if (!PROG.loggedFor) {
+  PROG.loggedFor = {};
+  if (PROG.logged && PROG.log.length) PROG.loggedFor.all = logT(PROG.log[PROG.log.length - 1]);
+}
+const total = () => visible().reduce((a, e) => a + e.sets, 0);
+const count = () => visible().reduce((a, e) => { for (let j = 0; j < e.sets; j++) if (PROG.marks[e.id + '|' + j]) a++; return a; }, 0);
 const stamp = k => { PROG.marks[k] = Math.round(Math.random() * 40 - 20) || 7; };
 function check() {
+  const f = focusNow();
   const complete = total() > 0 && count() === total();
-  if (complete && !PROG.logged) { PROG.log.push(Date.now()); PROG.logged = true; buzz(80); }
-  if (!complete && PROG.logged) { PROG.log.pop(); PROG.logged = false; }
+  if (complete && !PROG.loggedFor[f]) { const t = Date.now(); PROG.log.push({ t, f }); PROG.loggedFor[f] = t; buzz(80); }
+  if (!complete && PROG.loggedFor[f]) { const t = PROG.loggedFor[f]; PROG.log = PROG.log.filter(x => logT(x) !== t); delete PROG.loggedFor[f]; }
   if (PROG.log.length > 500) PROG.log = PROG.log.slice(-500);
 }
 function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
@@ -249,7 +263,8 @@ const planText = e => e.sets + ' × ' + (e.mode === 'time' ? e.amount + 's' : e.
 
 function renderCard() {
   $('date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  const list = CFG.exercises.map(withYt);
+  renderFocus();
+  const list = visible().map(withYt);
   $('emptyCard').hidden = list.length > 0;
   $('rows').innerHTML = list.map(e => {
     let slots = '', full = true;
@@ -276,7 +291,7 @@ function renderCard() {
    the exercise (or its video settings) changes, not on every stamp. */
 let pinnedId = null, previewKey = null;
 function nextUp() {
-  for (const e of CFG.exercises) for (let j = 0; j < e.sets; j++) if (!PROG.marks[e.id + '|' + j]) return e;
+  for (const e of visible()) for (let j = 0; j < e.sets; j++) if (!PROG.marks[e.id + '|' + j]) return e;
   return null;
 }
 function stopNext() { unmount($('nextVideo')); previewKey = null; }
@@ -298,17 +313,18 @@ function renderNext() {
 $('nextBack').addEventListener('click', () => { pinnedId = null; renderNext(); });
 function renderStats() {
   const today = dayKey(new Date());
-  const days = new Set(PROG.log.map(t => dayKey(new Date(t))));
-  $('today').textContent = PROG.log.filter(t => dayKey(new Date(t)) === today).length;
+  const days = new Set(PROG.log.map(x => dayKey(new Date(logT(x)))));
+  $('today').textContent = PROG.log.filter(x => dayKey(new Date(logT(x))) === today).length;
   let streak = 0;
   const d = new Date();
   if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
   while (days.has(dayKey(d))) { streak++; d.setDate(d.getDate() - 1); }
   $('streak').textContent = streak;
   const recent = PROG.log.slice(-12).reverse();
-  $('log').innerHTML = recent.length ? recent.map(t => {
-    const x = new Date(t);
-    return '<li>' + esc(x.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })) + ' <span>at ' + esc(x.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })) + '</span></li>';
+  $('log').innerHTML = recent.length ? recent.map(r => {
+    const x = new Date(logT(r));
+    const f = r && r.f && r.f !== 'all' ? ' \u00b7 ' + areaLabel(r.f) : '';
+    return '<li>' + esc(x.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })) + ' <span>at ' + esc(x.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })) + esc(f) + '</span></li>';
   }).join('') : '<li class="empty">Fill the whole card and your session appears here.</li>';
 }
 
@@ -330,7 +346,35 @@ $('rows').addEventListener('click', e => {
   const again = [...document.querySelectorAll('.slot')].find(x => x.dataset.k === k);
   if (again) again.focus();
 });
-$('reset').addEventListener('click', () => { PROG.marks = {}; PROG.logged = false; pinnedId = null; saveProg(); renderCard(); });
+/* Reset clears the stamps of the exercises on show; finished sessions stay in the log */
+$('reset').addEventListener('click', () => {
+  const f = focusNow();
+  if (f === 'all') { PROG.marks = {}; PROG.loggedFor = {}; }
+  else {
+    for (const e of visible()) for (let j = 0; j < e.sets; j++) delete PROG.marks[e.id + '|' + j];
+    delete PROG.loggedFor[f]; delete PROG.loggedFor.all;
+  }
+  pinnedId = null; saveProg(); renderCard();
+});
+
+function renderFocus() {
+  const areas = usedAreas();
+  const bar = $('focusBar');
+  bar.hidden = !areas.length;
+  if (!areas.length) return;
+  const f = focusNow();
+  const n = id => id === 'all' ? CFG.exercises.length : CFG.exercises.filter(e => e.area === id).length;
+  bar.innerHTML = ['all'].concat(areas).map(id => '<button type="button" class="chip" data-f="' + esc(id) + '" aria-pressed="' + (id === f) + '">'
+    + esc(id === 'all' ? 'All' : areaLabel(id)) + ' <span>' + n(id) + '</span></button>').join('');
+}
+$('focusBar').addEventListener('click', ev => {
+  const b = ev.target.closest('.chip');
+  if (!b) return;
+  FOCUS = b.dataset.f;
+  store.set('et.focus', FOCUS);
+  pinnedId = null;
+  renderCard();
+});
 
 /* ---------------------------------------------------------------- YouTube loops */
 let ytApi = null;
@@ -741,7 +785,7 @@ function say(text) {
 
 function startWorkout() {
   P.steps = [];
-  CFG.exercises.forEach(e => { for (let j = 0; j < e.sets; j++) if (!PROG.marks[e.id + '|' + j]) P.steps.push({ id: e.id, j }); });
+  visible().forEach(e => { for (let j = 0; j < e.sets; j++) if (!PROG.marks[e.id + '|' + j]) P.steps.push({ id: e.id, j }); });
   if (!P.steps.length) return;
   stopNext();
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; }

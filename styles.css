@@ -47,6 +47,12 @@ ol,ul{list-style:none;margin:0;padding:0}
 .done-stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);font:400 clamp(48px,16vw,84px)/1 "Archivo Black",sans-serif;color:var(--red);border:6px solid var(--red);border-radius:14px;padding:4px 18px;opacity:0;pointer-events:none}
 .card.complete .done-stamp{opacity:.85;animation:big .3s ease-out}
 @keyframes big{from{transform:translate(-50%,-50%) rotate(-14deg) scale(1.8);opacity:0}}
+.focus{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px;scrollbar-width:none}
+.focus::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 15px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.chip span{font-weight:400;color:var(--soft);margin-left:2px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.chip[aria-pressed=true] span{color:var(--card)}
 .next{margin:0 0 14px}
 .nexthead{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
 .next .pill{background:var(--red);color:#fff}
