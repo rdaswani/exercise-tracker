@@ -9,7 +9,7 @@
       "sets": 1,
       "rest": 10,
       "youtube": "https://www.youtube.com/watch?v=UbHEH6t_OJQ",
-      "secsPerRep": 10,
+      "secsPerRep": 12,
       "area": "neck",
       "start": "0:01",
       "end": "0:12"
@@ -18,11 +18,11 @@
       "id": "xmx8n7kg7zm3du",
       "name": "Nec Retraction",
       "mode": "reps",
-      "amount": 2,
+      "amount": 10,
       "sets": 1,
       "rest": 10,
       "youtube": "https://www.youtube.com/watch?v=VYcifC6BFgc",
-      "secsPerRep": 5,
+      "secsPerRep": 7,
       "area": "neck",
       "start": "0:01",
       "end": "0:06"
